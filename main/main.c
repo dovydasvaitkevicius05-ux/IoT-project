@@ -8,17 +8,23 @@ static const char *TAG = "Main";
 
 void app_main(void)
 {
-    sensors_adc_init();
+    
+    esp_err_t ret = sensors_adc_init();
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to initialize sensors");
+        return;
+    }
 
     ESP_LOGI(TAG, "IoT Telemetry Gateway starting...");
     ESP_LOGI(TAG, "ESP-IDF initialized");
     ESP_LOGI(TAG, "System ready");
 
-    while (1){
-        int value = sensors_read_potentiometer();
-
-        ESP_LOGI(TAG,"Potentiometer value: %d", value);
-
-        vTaskDelay(pdMS_TO_TICKS(1000));
+    if (pdPASS != xTaskCreate(sensor_task, "sensor_task", 2048, NULL, 3, NULL)) {
+        ESP_LOGE(TAG, "Failed to create sensor task");
     }
+
+    if (pdPASS != xTaskCreate(processing_task, "processing_task", 2048, NULL, 3, NULL)) {
+        ESP_LOGE(TAG, "Failed to create processing task");
+    }
+    
 }
