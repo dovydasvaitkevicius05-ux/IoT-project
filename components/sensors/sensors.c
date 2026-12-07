@@ -3,6 +3,8 @@
 #include "esp_log.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "include/sensor_data.h"
+#include "include/queue_handles.h"
 
 
 static const char *TAG = "SENSORS";
@@ -41,12 +43,19 @@ esp_err_t sensors_read_potentiometer(int *value)
     return ESP_OK;
 }
 
-int latest_sensor_value = 0;
-
 void sensor_task(void *pvParameters)
 {
+    QueueHandle_t sensor_queue = (QueueHandle_t)pvParameters;
+
+    if (sensor_queue == NULL)
+    {
+        ESP_LOGE(TAG, "Sensor queue is NULL");
+        vTaskDelete(NULL);
+    }
+
     while (1)
     {
+        int latest_sensor_value;
         esp_err_t ret = sensors_read_potentiometer(&latest_sensor_value);
 
         if (ret != ESP_OK)
@@ -56,19 +65,51 @@ void sensor_task(void *pvParameters)
             continue;
         }
 
+        if (xQueueSend(sensor_queue, &latest_sensor_value, pdMS_TO_TICKS(1000)) != pdPASS)
+        {
+            ESP_LOGE(TAG, "Failed to send sensor value to queue");
+        }
+
         vTaskDelay(pdMS_TO_TICKS(1000));
     }
 }
 
 void processing_task(void *pvParameters)
 {
+    queue_handles_t *queues = (queue_handles_t *)pvParameters;
+
+    if (queues == NULL ||
+    queues->sensor_queue == NULL ||
+    queues->mqtt_queue == NULL)
+    {
+        ESP_LOGE(TAG, "Invalid queue handles");
+        vTaskDelete(NULL);
+        return;
+    }
+
     while (1)
     {
-        int percentage = (latest_sensor_value * 100) / 4095;
+        int latest_sensor_value;
+        if (xQueueReceive(queues->sensor_queue, &latest_sensor_value, pdMS_TO_TICKS(1000)) != pdPASS)
+        {
+            ESP_LOGE(TAG, "Failed to receive sensor value from queue");
+            vTaskDelay(pdMS_TO_TICKS(1000));
+            continue;
+        }
 
-        ESP_LOGI(TAG,
-                 "Processing task: Potentiometer percentage: %d%%",
-                 percentage);
+        sensor_data_t data;
+
+        data.raw_value = latest_sensor_value;
+        data.percentage = (latest_sensor_value * 100) / 4095;
+
+        if (xQueueSend(queues->mqtt_queue, &data, 0) != pdPASS)
+        {
+            ESP_LOGW(TAG, "MQTT queue is full, data dropped");
+        }
+
+        int percentage = data.percentage;
+
+        ESP_LOGI(TAG, "Potentiometer percentage: %d%%", percentage);
 
         vTaskDelay(pdMS_TO_TICKS(2000));
     }

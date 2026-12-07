@@ -1,30 +1,106 @@
+
 #include <stdio.h>
-#include <esp_log.h>
+#include "esp_log.h"
+
 #include "sensors.h"
+#include "connectivity.h"
+#include "mqtt_client.h"
+
+
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
+#include "freertos/queue.h"
+#include "include/sensor_data.h"
+#include "include/queue_handles.h"
+
 
 static const char *TAG = "Main";
+
+QueueHandle_t sensor_queue;
+QueueHandle_t mqtt_queue;
 
 void app_main(void)
 {
     
-    esp_err_t ret = sensors_adc_init();
+    ESP_LOGI(TAG, "IoT Telemetry Gateway starting...");
+
+    // 1. Initialize Wi-Fi
+    esp_err_t ret = wifi_init();
+
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "Wi-Fi initialization failed: %s", esp_err_to_name(ret));
+        return;
+    }
+
+    // 2. Wait for Wi-Fi connection
+    ret = wifi_wait_for_connection();
+
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "Could not connect to Wi-Fi");
+        return;
+    }
+
+    // 3. Initialize sensor ADC
+    ret = sensors_adc_init();
+
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "Failed to initialize sensors");
         return;
     }
 
-    ESP_LOGI(TAG, "IoT Telemetry Gateway starting...");
-    ESP_LOGI(TAG, "ESP-IDF initialized");
-    ESP_LOGI(TAG, "System ready");
+    // 4. Create sensor queue
+    sensor_queue = xQueueCreate(5, sizeof(int));
+    mqtt_queue = xQueueCreate(5, sizeof(sensor_data_t));
 
-    if (pdPASS != xTaskCreate(sensor_task, "sensor_task", 2048, NULL, 3, NULL)) {
+    if (sensor_queue == NULL || mqtt_queue == NULL) {
+        ESP_LOGE(TAG, "Failed to create queues");
+        return;
+    }
+    static queue_handles_t queues;
+
+    queues.sensor_queue = sensor_queue;
+    queues.mqtt_queue = mqtt_queue;
+
+    // 5. Create sensor task
+    if (xTaskCreate(
+            sensor_task,
+            "sensor_task",
+            2048,
+            sensor_queue,
+            3,
+            NULL
+        ) != pdPASS) {
+
         ESP_LOGE(TAG, "Failed to create sensor task");
+        return;
     }
 
-    if (pdPASS != xTaskCreate(processing_task, "processing_task", 2048, NULL, 3, NULL)) {
-        ESP_LOGE(TAG, "Failed to create processing task");
-    }
-    
+    // 6. Create processing task
+        if (xTaskCreate(
+                processing_task,
+                "processing_task",
+                2048,
+                &queues,
+                3,
+                NULL
+            ) != pdPASS) {
+
+            ESP_LOGE(TAG, "Failed to create processing task");
+            return;
+        }
+        
+        if (xTaskCreate(
+                mqtt_test_task,
+                "mqtt_test_task",
+                2048,
+                queues.mqtt_queue,
+                3,
+                NULL
+            ) != pdPASS) {
+
+            ESP_LOGE(TAG, "Failed to create MQTT test task");
+            return;
+        }
+
+    ESP_LOGI(TAG, "System ready!");
 }
