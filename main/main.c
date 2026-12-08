@@ -4,7 +4,7 @@
 
 #include "sensors.h"
 #include "connectivity.h"
-#include "mqtt_client.h"
+#include "mqtt_task.h"
 
 
 #include "freertos/FreeRTOS.h"
@@ -37,6 +37,14 @@ void app_main(void)
 
     if (ret != ESP_OK) {
         ESP_LOGE(TAG, "Could not connect to Wi-Fi");
+        return;
+    }
+    // 3. Initialize MQTT client
+    ret = mqtt_app_start();
+
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "MQTT initialization failed: %s",
+                esp_err_to_name(ret));
         return;
     }
 

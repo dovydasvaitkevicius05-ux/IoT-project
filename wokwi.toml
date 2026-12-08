@@ -5,5 +5,3 @@ version = 1
 firmware = 'build/flasher_args.json'
 elf = 'build/<project>.elf'
 
-[net]
-gateway = "ws://localhost:9011"
