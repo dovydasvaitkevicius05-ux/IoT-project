@@ -224,7 +224,7 @@ Install the following tools:
 ### Step 1: Clone the Repository
 
 ```bash
-git clone <YOUR_REPOSITORY_URL>
+git clone https://github.com/dovydasvaitkevicius05-ux/IoT-project.git
 cd iot-telemetry-gateway
 ```
 
@@ -292,32 +292,6 @@ Ensure that the Android device and host computer are connected to the same Wi-Fi
 Start the Wokwi simulation and adjust the potentiometer.
 
 The Android dashboard should receive and display updated telemetry values through MQTT.
-
-## 7. Learning Outcomes
-
-This project demonstrates practical experience with:
-
-- Embedded C development.
-- ESP32 and ESP-IDF.
-- Real-time operating systems (FreeRTOS).
-- Task creation, scheduling, and inter-task communication.
-- Producer-consumer architecture.
-- ADC peripheral configuration.
-- Wi-Fi connectivity.
-- MQTT protocol and broker integration.
-- Modular firmware architecture.
-- IoT system simulation and remote monitoring.
-
-## 8. Future Improvements
-
-Potential extensions include:
-
-- Adding physical sensors and testing on an ESP32 development board.
-- Implementing MQTT authentication and TLS encryption.
-- Adding connection recovery and error-handling mechanisms.
-- Implementing sensor data filtering.
-- Adding historical telemetry storage and visualization.
-- Introducing additional sensors and telemetry channels.
 
 ---
 
