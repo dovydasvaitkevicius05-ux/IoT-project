@@ -225,7 +225,7 @@ Install the following tools:
 
 ```bash
 git clone https://github.com/dovydasvaitkevicius05-ux/IoT-project.git
-cd iot-telemetry-gateway
+cd IoT-project
 ```
 
 ### Step 2: Configure ESP-IDF
