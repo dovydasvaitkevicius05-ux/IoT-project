@@ -1,7 +1,7 @@
 # ESP32-Based IoT Telemetry Gateway
 
 <img width="662" height="560" alt="image" src="https://github.com/user-attachments/assets/3acebc8f-6801-4ad5-802b-2a77d3340fa5" />
-
+<img width="922" height="332" alt="image" src="https://github.com/user-attachments/assets/ef43f9e4-96d0-4792-9b3b-3ab863e7f380" />
 
 
 An embedded IoT telemetry system built with **ESP32, C, ESP-IDF, and FreeRTOS**. The project collects sensor data, processes it using concurrent FreeRTOS tasks, and transmits telemetry through MQTT to a Mosquitto broker for remote monitoring via an Android dashboard.
