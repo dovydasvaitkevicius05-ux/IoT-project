@@ -3,15 +3,35 @@
   "author": "Uri Shaked",
   "editor": "wokwi",
   "parts": [
-    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 0, "attrs": {} },
-    { "type": "wokwi-potentiometer", "id": "pot1", "top": -49.3, "left": -201.8, "attrs": {} }
+    { "type": "board-esp32-devkit-c-v4", "id": "esp", "top": 0, "left": 43.24, "attrs": {} },
+    { "type": "wokwi-potentiometer", "id": "pot1", "top": -58.9, "left": -77, "attrs": {} },
+    { "type": "wokwi-membrane-keypad", "id": "keypad1", "top": -78.8, "left": 274.4, "attrs": {} },
+    {
+      "type": "wokwi-lcd1602",
+      "id": "lcd1",
+      "top": -224,
+      "left": 236,
+      "attrs": { "pins": "i2c" }
+    }
   ],
   "connections": [
     [ "esp:TX", "$serialMonitor:RX", "", [] ],
     [ "esp:RX", "$serialMonitor:TX", "", [] ],
     [ "pot1:VCC", "esp:3V3", "red", [ "v0" ] ],
     [ "pot1:GND", "esp:GND.1", "black", [ "v0" ] ],
-    [ "pot1:SIG", "esp:34", "green", [ "v0" ] ]
+    [ "pot1:SIG", "esp:34", "green", [ "v0" ] ],
+    [ "keypad1:R1", "esp:13", "green", [ "h-403.2", "v-96" ] ],
+    [ "keypad1:R2", "esp:12", "green", [ "h-413.2", "v-115.2" ] ],
+    [ "keypad1:R3", "esp:14", "green", [ "h-422.7", "v-124.8" ] ],
+    [ "keypad1:R4", "esp:27", "green", [ "h-432.2", "v-134.4" ] ],
+    [ "keypad1:C1", "esp:26", "green", [ "h-441.7", "v-144" ] ],
+    [ "keypad1:C2", "esp:25", "green", [ "h-451.2", "v-153.6" ] ],
+    [ "keypad1:C3", "esp:33", "green", [ "h-460.95", "v-163.2" ] ],
+    [ "keypad1:C4", "esp:32", "green", [ "h-470.7", "v-172.8" ] ],
+    [ "lcd1:SDA", "esp:21", "green", [ "h-38.4", "v249.8" ] ],
+    [ "lcd1:SCL", "esp:22", "green", [ "h-38.4", "v211.5" ] ],
+    [ "lcd1:GND", "esp:GND.2", "black", [ "h0" ] ],
+    [ "lcd1:VCC", "esp:3V3", "red", [ "h0" ] ]
   ],
   "dependencies": {}
 }

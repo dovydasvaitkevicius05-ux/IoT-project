@@ -5,7 +5,8 @@
 #include "sensors.h"
 #include "connectivity.h"
 #include "mqtt_task.h"
-
+#include "keypad_task.h"
+#include "lcd_task.h"
 
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -18,6 +19,7 @@ static const char *TAG = "Main";
 
 QueueHandle_t sensor_queue;
 QueueHandle_t mqtt_queue;
+QueueHandle_t keypad_queue;
 
 void app_main(void)
 {
@@ -48,7 +50,7 @@ void app_main(void)
         return;
     }
 
-    // 3. Initialize sensor ADC
+    // 3. Initialize sensor ADC and keypad task
     ret = sensors_adc_init();
 
     if (ret != ESP_OK) {
@@ -56,11 +58,21 @@ void app_main(void)
         return;
     }
 
-    // 4. Create sensor queue
+    ret = keypad_task_init();
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to initialize keypad task");
+        return;
+    }
+
+    // 4. Create queues
     sensor_queue = xQueueCreate(5, sizeof(int));
     mqtt_queue = xQueueCreate(5, sizeof(sensor_data_t));
+    keypad_queue = xQueueCreate(5, sizeof(char));
 
-    if (sensor_queue == NULL || mqtt_queue == NULL) {
+    if (sensor_queue == NULL ||
+        mqtt_queue == NULL ||
+        keypad_queue == NULL)
+    {
         ESP_LOGE(TAG, "Failed to create queues");
         return;
     }
@@ -107,6 +119,18 @@ void app_main(void)
             ) != pdPASS) {
 
             ESP_LOGE(TAG, "Failed to create MQTT test task");
+            return;
+        }
+        if (xTaskCreate(
+        keypad_task,
+        "keypad_task",
+        2048,
+        keypad_queue,
+        3,
+        NULL
+            ) != pdPASS) {
+
+            ESP_LOGE(TAG, "Failed to create keypad task");
             return;
         }
 

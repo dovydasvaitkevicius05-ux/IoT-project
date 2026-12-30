@@ -7,6 +7,7 @@
 typedef struct {
     QueueHandle_t sensor_queue;
     QueueHandle_t mqtt_queue;
+    QueueHandle_t lcd_queue;
 } queue_handles_t;
 
 #endif
