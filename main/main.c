@@ -64,6 +64,12 @@ void app_main(void)
         return;
     }
 
+    ret = lcd_task_init();
+    if (ret != ESP_OK) {
+        ESP_LOGE(TAG, "Failed to initialize LCD task");
+        return;
+    }
+
     // 4. Create queues
     sensor_queue = xQueueCreate(5, sizeof(int));
     mqtt_queue = xQueueCreate(5, sizeof(sensor_data_t));
@@ -131,6 +137,18 @@ void app_main(void)
             ) != pdPASS) {
 
             ESP_LOGE(TAG, "Failed to create keypad task");
+            return;
+        }
+        if (xTaskCreate(
+        lcd_task,
+        "lcd_task",
+        2048,
+        keypad_queue,
+        3,
+        NULL
+            ) != pdPASS) {
+
+            ESP_LOGE(TAG, "Failed to create lcd task");
             return;
         }
 

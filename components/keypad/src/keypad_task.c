@@ -141,9 +141,9 @@ static char keypad_read_key(void)
 
 void keypad_task(void *pvParameters)
 {
-    QueueHandle_t kaeypad_queue = (QueueHandle_t)pvParameters;
+    QueueHandle_t keypad_queue = (QueueHandle_t)pvParameters;
 
-    if (kaeypad_queue == NULL)
+    if (keypad_queue == NULL)
     {
         ESP_LOGE(TAG, "Keypad queue is NULL");
         vTaskDelete(NULL);
@@ -153,10 +153,30 @@ void keypad_task(void *pvParameters)
     while (1)
     {
         char key = keypad_read_key();
+
         if (key != '\0')
         {
-            ESP_LOGI(TAG, "Key pressed: %c", key);
+            // Trumpas patvirtinimas, kad tai tikras paspaudimas
+            vTaskDelay(pdMS_TO_TICKS(30));
+
+            if (keypad_read_key() == key)
+            {
+                ESP_LOGI(TAG, "Key pressed: %c", key);
+
+                // Perduodame paspaustą klavišą LCD užduočiai
+                if (xQueueSend(keypad_queue, &key, 0) != pdTRUE)
+                {
+                    ESP_LOGW(TAG, "Keypad queue is full");
+                }
+
+                // Laukiame, kol klavišas bus atleistas
+                while (keypad_read_key() != '\0')
+                {
+                    vTaskDelay(pdMS_TO_TICKS(20));
+                }
+            }
         }
-        vTaskDelay(pdMS_TO_TICKS(100));
+
+        vTaskDelay(pdMS_TO_TICKS(20));
     }
 }
